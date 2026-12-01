@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-02",
+  "scope": "Python-only publication",
+  "python_tests": {
+    "passed": 165
+  },
+  "real_model_evaluation": "not run",
+  "performance_test": "not run",
+  "deployment": "not performed"
+}
