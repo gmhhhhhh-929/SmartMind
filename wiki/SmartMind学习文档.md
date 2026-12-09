@@ -1169,7 +1169,7 @@ wiki/           项目文档
 tests/          单元测试（test_agent_orchestrator.py、test_knowledge_base.py）
 ```
 
-这套结构本身也适合在面试时解释：
+各层的职责如下：
 
 - `core` 是"理解层"（把自然语言变成结构化信息）
 
@@ -1318,41 +1318,9 @@ ALERT_WEBHOOK_URL=
 
 3. 对比 `data/eval/baseline.json` 里的滚动基线，看 `regressions` 字段是否为空
 
-如果是拿来面试，最好能讲出：意图识别的 Accuracy/Macro\-F1 代表识别能力；`relevance/accuracy/completeness/helpfulness` 四维 LLM\-as\-Judge 分数代表生成质量；Agent `success_rate`/`avg_ms` 代表系统稳定性；`regressions` 列表代表回归风险。这样面试官会觉得你不是只会"调一个能跑的系统"，而是真的懂怎么衡量它。
+各指标分别衡量不同能力：意图识别的 Accuracy/Macro-F1 衡量分类效果；`relevance/accuracy/completeness/helpfulness` 四维 LLM-as-Judge 分数衡量回答质量；Agent `success_rate`/`avg_ms` 衡量运行表现；`regressions` 列表记录回归风险。
 
-## 6\. 面试可讲亮点
-
-- 我做的是一个多 Agent 客服编排系统，不是单一聊天机器人——四类 Agent 各自有 `AgentProfile`（角色契约）和独立的工具白名单，不是共用一个 prompt 换几个字。
-
-- 意图识别用了 LLM、Embedding 和 Pattern 三路融合，并有加权投票和细粒度纠偏规则（粗粒度票数领先但 Pattern 给出高置信度细粒度意图时会被纠正）。
-
-- 路由不是死板的 if\-else，而是按意图、关键词、结构化实体打分，主 Agent 和辅助 Agent 是动态计算出来的，并且有两层降级（Monitor 降权过滤 \+ 执行失败兜底）。
-
-- 记忆分成工作记忆、情景记忆和用户画像三层，压缩时用 LLM 生成摘要并和旧摘要合并，用户画像按用户全局增量更新而不是按会话存储。
-
-- 知识库检索有完整的查询改写 → 并行召回 → 合并去重 → LLM 重排链路，工具调用层还有缓存、熔断器、超时和降级。
-
-- 系统有 Monitor 在线监控和路由降权闭环（成功率和延迟直接转成 `monitor_penalty` 影响 `routing_score`），还有端到端评测闭环（Accuracy/Macro\-F1 \+ LLM\-as\-Judge 四维评分 \+ 滚动基线回归检测）。
-
-- 多 Agent 支持主辅协作，不是简单命中一个模型就结束——复合问题会 `asyncio.gather()` 并行调用多个 Agent，再由 `ResponseComposer` 用一次额外的 LLM 调用合并成一条连贯回复。
-
-进一步展开：
-
-- 为什么要三路意图融合，而不是只用一个模型——三种方法互补不同的失败模式，LLM 语义强但贵、Embedding 稳但对业务边界不敏感、Pattern 零延迟但覆盖窄。
-
-- 为什么要把工具抽到统一文件里——集中审计、共享 RAG 复用、避免越权调用。
-
-- 为什么要把记忆分成三层——时间尺度分离，当前轮、跨轮线索、长期偏好互不冲突。
-
-- 为什么要让知识库检索交给 Agent 自主决定，而不是外层强制——因为不同角色对"要不要查、查什么"的判断标准不一样，写死在外层反而不灵活；工具本身的可靠性治理（缓存、熔断、降级）已经保证了即使频繁调用也不会拖垮系统。
-
-- 为什么要让监控结果反馈到路由——线上表现是动态的，静态路由无法应对某个 Agent 突然变慢或成功率下降的情况。
-
-这些问题都能自然地把项目讲深，而且每个回答都能落到具体的类名、方法名或公式上，不是空对空。
-
-
-
-## 7\. 总结
+## 6\. 总结
 
 SmartMind 的核心不是"会聊天"，而是把客服系统里最关键的几件事工程化了：
 
